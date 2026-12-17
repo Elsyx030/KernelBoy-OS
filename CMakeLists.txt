@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(KernelBoy VERSION 0.0.3 LANGUAGES CXX)
+project(KernelBoy VERSION 0.0.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -51,3 +51,34 @@ set_tests_properties(GraphicsTest PROPERTIES
 
 add_executable(video_test tests/video_test.cpp)
 target_link_libraries(video_test PRIVATE PkgConfig::SDL2)
+
+add_library(kernelboy_screen src/screen.cpp)
+target_include_directories(kernelboy_screen PUBLIC include)
+
+target_link_libraries(kernelboy PRIVATE kernelboy_screen)
+
+add_executable(screen_test tests/screen_test.cpp)
+target_link_libraries(screen_test PRIVATE kernelboy_screen)
+
+add_test(NAME ScreenTest COMMAND screen_test)
+
+add_library(kernelboy_telemetry src/telemetry.cpp)
+target_include_directories(kernelboy_telemetry PUBLIC include)
+
+target_link_libraries(kernelboy PRIVATE kernelboy_telemetry)
+
+add_executable(telemetry_test tests/telemetry_test.cpp)
+target_link_libraries(telemetry_test PRIVATE kernelboy_telemetry)
+
+add_test(NAME TelemetryTest COMMAND telemetry_test)
+
+add_library(kernelboy_dashboard src/dashboard.cpp)
+target_include_directories(kernelboy_dashboard PUBLIC include)
+
+target_link_libraries(kernelboy_dashboard PUBLIC
+    PkgConfig::SDL2
+    PkgConfig::SDL2_TTF
+    kernelboy_telemetry
+)
+
+target_link_libraries(kernelboy PRIVATE kernelboy_dashboard)

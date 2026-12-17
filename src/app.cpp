@@ -1,5 +1,8 @@
 #include "graphics.hpp"
 #include "input.hpp"
+#include "screen.hpp"
+#include "dashboard.hpp"
+#include "telemetry.hpp"
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -54,12 +57,15 @@ int main() {
     bool running = true;
     bool dirty = true;
     int selected = 0;
+    ScreenManager screens;
+    SystemStats stats;
+    Uint32 lastUpdate = 0;
 
     const char* labels[] = {
         "PLAY", "LIBRARY", "SETTINGS", "SYSTEM"
     };
 
-    std::cout << "KernelBoy OS v0.0.3 started"
+    std::cout << "KernelBoy OS v0.0.4 started"
               << std::endl;
 
     while (running) {
@@ -93,13 +99,23 @@ int main() {
                         break;
 
                     case SDLK_RETURN:
+                        if (screens.isMain()) {
+                            screens.select(selected);
+                            stats = readSystemStats();
+                            lastUpdate = SDL_GetTicks();
+                        }
                         std::cout << "Selected: "
                                   << labels[selected]
                                   << std::endl;
                         break;
 
                     case SDLK_ESCAPE:
-                        running = false;
+                    case SDLK_BACKSPACE:
+                        if (!screens.isMain()) {
+                            screens.back();
+                        } else {
+                            running = false;
+                        }
                         break;
                 }
 
@@ -111,8 +127,19 @@ int main() {
             }
         }
 
+        if (screens.getCurrent() == Screen::SYSTEM &&
+            SDL_GetTicks() - lastUpdate >= 1000) {
+            stats = readSystemStats();
+            lastUpdate = SDL_GetTicks();
+            dirty = true;
+        }
+
         if (dirty && running) {
-            drawMenu(renderer, font, smallFont, selected);
+            if (screens.getCurrent() == Screen::SYSTEM) {
+                drawDashboard(renderer, font, smallFont, stats);
+            } else {
+                drawMenu(renderer, font, smallFont, selected);
+            }
             SDL_RenderPresent(renderer);
             dirty = false;
         }

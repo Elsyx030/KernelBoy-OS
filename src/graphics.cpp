@@ -74,7 +74,7 @@ void drawMenu(
                  "KERNELBOY OS", 12, 8, BRIGHT);
 
         drawText(renderer, smallFont,
-                 "v0.0.3", 266, 12, BRIGHT);
+                 "v0.0.4", 266, 12, BRIGHT);
 
         setColor(renderer, LIGHT);
         SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
