@@ -1,12 +1,13 @@
 
 #include <iostream>
+#include "system.hpp"
 
 using namespace std;
 
 void showMenu() {
     cout << "\n============================\n";
     cout << "       KERNELBOY OS\n";
-    cout << "          v0.0.1\n";
+    cout << "          v0.0.2\n";
     cout << "============================\n\n";
 
     cout << "[1] Play Games\n";
@@ -43,8 +44,7 @@ int main() {
                 break;
 
             case '4':
-                cout << "KernelBoy OS v0.0.1\n";
-                cout << "Architecture: ARMv6\n";
+                showSystemInfo();
                 break;
 
             case '0':
