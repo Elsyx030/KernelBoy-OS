@@ -59,29 +59,13 @@ void drawText(
     SDL_FreeSurface(surface);
 }
 
-bool renderMenu(const char* filename) {
-    if (TTF_Init() == -1) {
-        std::cerr << TTF_GetError() << '\n';
-        return false;
-    }
 
-    const char* fontPath =
-        "assets/fonts/DejaVuSansMono-Bold.ttf";
-
-    TTF_Font* font = TTF_OpenFont(fontPath, 14);
-    TTF_Font* smallFont = TTF_OpenFont(fontPath, 10);
-
-    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(
-        0, WIDTH, HEIGHT, 32, SDL_PIXELFORMAT_RGBA32
-    );
-
-    SDL_Renderer* renderer = surface
-        ? SDL_CreateSoftwareRenderer(surface)
-        : nullptr;
-
-    bool success = false;
-
-    if (font && smallFont && surface && renderer) {
+void drawMenu(
+    SDL_Renderer* renderer,
+    TTF_Font* font,
+    TTF_Font* smallFont,
+    int selected
+) {
         setColor(renderer, DARK);
         SDL_RenderClear(renderer);
 
@@ -108,9 +92,9 @@ bool renderMenu(const char* filename) {
                 75
             };
 
-            bool selected = (i == 0);
+            bool isSelected = (i == selected);
 
-            setColor(renderer, selected ? BRIGHT : MEDIUM);
+            setColor(renderer, isSelected ? DARK : BRIGHT);
             SDL_RenderFillRect(renderer, &tile);
 
             setColor(renderer, LIGHT);
@@ -137,6 +121,32 @@ bool renderMenu(const char* filename) {
         drawText(renderer, smallFont,
                  "B: BACK", 260, 220, BRIGHT);
 
+}
+
+bool renderMenu(const char* filename, int selected) {
+    if (TTF_Init() == -1) {
+        std::cerr << TTF_GetError() << '\n';
+        return false;
+    }
+
+    const char* fontPath =
+        "assets/fonts/DejaVuSansMono-Bold.ttf";
+
+    TTF_Font* font = TTF_OpenFont(fontPath, 14);
+    TTF_Font* smallFont = TTF_OpenFont(fontPath, 10);
+
+    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(
+        0, WIDTH, HEIGHT, 32, SDL_PIXELFORMAT_RGBA32
+    );
+
+    SDL_Renderer* renderer = surface
+        ? SDL_CreateSoftwareRenderer(surface)
+        : nullptr;
+
+    bool success = false;
+
+    if (font && smallFont && surface && renderer) {
+        drawMenu(renderer, font, smallFont, selected);
         SDL_RenderPresent(renderer);
 
         success = SDL_SaveBMP(surface, filename) == 0;

@@ -1,18 +1,53 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(KernelBoy VERSION 0.0.2 LANGUAGES CXX)
+project(KernelBoy VERSION 0.0.3 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(kernelboy
-    src/main.cpp
-    src/system.cpp
+add_compile_options(-Wall -Wextra)
+
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+pkg_check_modules(SDL2_TTF REQUIRED IMPORTED_TARGET SDL2_ttf)
+
+add_library(kernelboy_graphics src/graphics.cpp)
+target_include_directories(kernelboy_graphics PUBLIC include)
+
+target_link_libraries(kernelboy_graphics PUBLIC
+    PkgConfig::SDL2
+    PkgConfig::SDL2_TTF
 )
 
-target_include_directories(kernelboy PRIVATE include)
+add_library(kernelboy_input src/input.cpp)
+target_include_directories(kernelboy_input PUBLIC include)
 
-target_compile_options(kernelboy PRIVATE
-    -Wall
-    -Wextra
+add_executable(kernelboy src/app.cpp)
+
+target_link_libraries(kernelboy PRIVATE
+    kernelboy_graphics
+    kernelboy_input
 )
+
+add_executable(kernelboy_cli src/main.cpp src/system.cpp)
+target_include_directories(kernelboy_cli PRIVATE include)
+
+enable_testing()
+
+add_executable(input_test tests/input_test.cpp)
+target_link_libraries(input_test PRIVATE kernelboy_input)
+
+add_test(NAME InputTest COMMAND input_test)
+
+add_executable(graphics_test tests/graphics_test.cpp)
+target_link_libraries(graphics_test PRIVATE kernelboy_graphics)
+
+add_test(NAME GraphicsTest COMMAND graphics_test)
+
+set_tests_properties(GraphicsTest PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+
+add_executable(video_test tests/video_test.cpp)
+target_link_libraries(video_test PRIVATE PkgConfig::SDL2)
