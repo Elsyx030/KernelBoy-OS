@@ -82,3 +82,18 @@ target_link_libraries(kernelboy_dashboard PUBLIC
 )
 
 target_link_libraries(kernelboy PRIVATE kernelboy_dashboard)
+
+find_package(Threads REQUIRED)
+
+add_library(kernelboy_cpu src/cpu.cpp)
+target_include_directories(kernelboy_cpu PUBLIC include)
+
+target_link_libraries(kernelboy PRIVATE kernelboy_cpu)
+
+add_executable(cpu_test tests/cpu_test.cpp)
+target_link_libraries(cpu_test PRIVATE
+    kernelboy_cpu
+    Threads::Threads
+)
+
+add_test(NAME CpuTest COMMAND cpu_test)
