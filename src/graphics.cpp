@@ -168,3 +168,36 @@ bool renderMenu(const char* filename, int selected) {
 
     return success;
 }
+
+void drawSubmenu(
+    SDL_Renderer* renderer,
+    TTF_Font* font,
+    TTF_Font* smallFont,
+    const char* title,
+    const char* message
+) {
+    setColor(renderer, DARK);
+    SDL_RenderClear(renderer);
+
+    drawText(renderer, font, title, 12, 8, BRIGHT);
+    drawText(renderer, smallFont, "v0.0.4", 266, 12, BRIGHT);
+
+    setColor(renderer, LIGHT);
+    SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
+
+    SDL_Rect panel = {12, 42, 296, 156};
+
+    setColor(renderer, MEDIUM);
+    SDL_RenderFillRect(renderer, &panel);
+
+    setColor(renderer, LIGHT);
+    SDL_RenderDrawRect(renderer, &panel);
+
+    drawText(renderer, font, message,
+             160, 120, BRIGHT, true);
+
+    SDL_RenderDrawLine(renderer, 12, 211, 308, 211);
+
+    drawText(renderer, smallFont,
+             "B: BACK", 12, 220, BRIGHT);
+}

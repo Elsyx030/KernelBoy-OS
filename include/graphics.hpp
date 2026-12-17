@@ -11,3 +11,11 @@ void drawMenu(
     TTF_Font* smallFont,
     int selected
 );
+
+void drawSubmenu(
+    SDL_Renderer* renderer,
+    TTF_Font* font,
+    TTF_Font* smallFont,
+    const char* title,
+    const char* message
+);

@@ -8,6 +8,7 @@ struct SystemStats {
     std::string kernel = "unknown";
 
     double temperature = -1.0;
+    double cpuUsage = -1.0;
     double uptimeMinutes = 0.0;
 
     long memoryTotalMB = 0;

@@ -3,6 +3,7 @@
 #include "screen.hpp"
 #include "dashboard.hpp"
 #include "telemetry.hpp"
+#include "cpu.hpp"
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -59,6 +60,7 @@ int main() {
     int selected = 0;
     ScreenManager screens;
     SystemStats stats;
+    CpuMonitor cpu;
     Uint32 lastUpdate = 0;
 
     const char* labels[] = {
@@ -79,29 +81,38 @@ int main() {
             if (event.type == SDL_KEYDOWN) {
                 switch (event.key.keysym.sym) {
                     case SDLK_UP:
-                        selected = moveSelection(
+                        if (screens.isMain()) {
+selected = moveSelection(
                             selected, Direction::UP);
+                        }
                         break;
 
                     case SDLK_DOWN:
-                        selected = moveSelection(
+                        if (screens.isMain()) {
+selected = moveSelection(
                             selected, Direction::DOWN);
+                        }
                         break;
 
                     case SDLK_LEFT:
-                        selected = moveSelection(
+                        if (screens.isMain()) {
+selected = moveSelection(
                             selected, Direction::LEFT);
+                        }
                         break;
 
                     case SDLK_RIGHT:
-                        selected = moveSelection(
+                        if (screens.isMain()) {
+selected = moveSelection(
                             selected, Direction::RIGHT);
+                        }
                         break;
 
                     case SDLK_RETURN:
                         if (screens.isMain()) {
                             screens.select(selected);
                             stats = readSystemStats();
+            stats.cpuUsage = cpu.sample();
                             lastUpdate = SDL_GetTicks();
                         }
                         std::cout << "Selected: "
@@ -130,15 +141,35 @@ int main() {
         if (screens.getCurrent() == Screen::SYSTEM &&
             SDL_GetTicks() - lastUpdate >= 1000) {
             stats = readSystemStats();
+            stats.cpuUsage = cpu.sample();
             lastUpdate = SDL_GetTicks();
             dirty = true;
         }
 
         if (dirty && running) {
-            if (screens.getCurrent() == Screen::SYSTEM) {
-                drawDashboard(renderer, font, smallFont, stats);
-            } else {
-                drawMenu(renderer, font, smallFont, selected);
+            switch (screens.getCurrent()) {
+                case Screen::MAIN:
+                    drawMenu(renderer, font, smallFont, selected);
+                    break;
+
+                case Screen::SYSTEM:
+                    drawDashboard(renderer, font, smallFont, stats);
+                    break;
+
+                case Screen::PLAY:
+                    drawSubmenu(renderer, font, smallFont,
+                                "PLAY", "No game running");
+                    break;
+
+                case Screen::LIBRARY:
+                    drawSubmenu(renderer, font, smallFont,
+                                "GAME LIBRARY", "No ROMs found");
+                    break;
+
+                case Screen::SETTINGS:
+                    drawSubmenu(renderer, font, smallFont,
+                                "SETTINGS", "Coming soon");
+                    break;
             }
             SDL_RenderPresent(renderer);
             dirty = false;

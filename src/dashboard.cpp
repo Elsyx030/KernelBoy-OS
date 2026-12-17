@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "dashboard.hpp"
 
 #include <string>
@@ -45,6 +46,40 @@ std::string decimal(double value) {
     return stream.str();
 }
 
+
+void progressBar(
+    SDL_Renderer* r,
+    TTF_Font* font,
+    int y,
+    const std::string& label,
+    const std::string& value,
+    double percent
+) {
+    text(r, font, label, 12, y);
+    text(r, font, value, 180, y);
+
+    SDL_Rect background = {12, y + 15, 296, 12};
+
+    color(r, MEDIUM);
+    SDL_RenderFillRect(r, &background);
+
+    if (percent >= 0) {
+        percent = std::clamp(percent, 0.0, 100.0);
+
+        SDL_Rect fill = {
+            13, y + 16,
+            static_cast<int>(294 * percent / 100.0),
+            10
+        };
+
+        color(r, BRIGHT);
+        SDL_RenderFillRect(r, &fill);
+    }
+
+    color(r, LIGHT);
+    SDL_RenderDrawRect(r, &background);
+}
+
 void tile(SDL_Renderer* r,
           TTF_Font* font,
           TTF_Font* smallFont,
@@ -81,31 +116,44 @@ void drawDashboard(
     color(renderer, LIGHT);
     SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
 
-    tile(renderer, font, smallFont, 12, 40,
-         "TEMPERATURE",
-         stats.temperature >= 0
-         ? decimal(stats.temperature) + " C"
-         : "N/A");
 
-    tile(renderer, font, smallFont, 164, 40,
-         "MEMORY / MiB",
-         std::to_string(stats.memoryUsedMB)
-         + " / "
-         + std::to_string(stats.memoryTotalMB));
+    double memoryPercent = stats.memoryTotalMB > 0
+        ? 100.0 * stats.memoryUsedMB / stats.memoryTotalMB
+        : -1.0;
 
-    tile(renderer, font, smallFont, 12, 104,
-         "STORAGE FREE",
-         decimal(stats.storageFreeGB) + " GiB");
+    double storagePercent = stats.storageTotalGB > 0
+        ? 100.0 * (stats.storageTotalGB - stats.storageFreeGB)
+          / stats.storageTotalGB
+        : -1.0;
 
-    tile(renderer, font, smallFont, 164, 104,
-         "UPTIME",
-         decimal(stats.uptimeMinutes) + " min");
+    progressBar(renderer, smallFont, 38,
+        "CPU LOAD",
+        stats.cpuUsage >= 0
+            ? decimal(stats.cpuUsage) + "%"
+            : "Sampling...",
+        stats.cpuUsage);
 
-    text(renderer, smallFont,
-         "HOST: " + stats.hostname, 12, 170);
+    progressBar(renderer, smallFont, 73,
+        "MEMORY",
+        std::to_string(stats.memoryUsedMB) + " / " +
+        std::to_string(stats.memoryTotalMB) + " MiB",
+        memoryPercent);
 
-    text(renderer, smallFont,
-         "ARCH: " + stats.architecture, 12, 184);
+    progressBar(renderer, smallFont, 108,
+        "DISK UNAVAILABLE",
+        decimal(stats.storageTotalGB - stats.storageFreeGB)
+            + " / " + decimal(stats.storageTotalGB) + " GiB",
+        storagePercent);
+
+    tile(renderer, font, smallFont, 12, 143,
+        "TEMPERATURE",
+        stats.temperature >= 0
+            ? decimal(stats.temperature) + " C"
+            : "N/A");
+
+    tile(renderer, font, smallFont, 164, 143,
+        "UPTIME",
+        decimal(stats.uptimeMinutes) + " min");
 
     color(renderer, LIGHT);
     SDL_RenderDrawLine(renderer, 12, 211, 308, 211);
