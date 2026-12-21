@@ -4,13 +4,14 @@
 #include "dashboard.hpp"
 #include "telemetry.hpp"
 #include "cpu.hpp"
+#include "controller.hpp"
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <iostream>
 
 int main() {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         std::cerr << SDL_GetError() << '\n';
         return 1;
     }
@@ -55,6 +56,9 @@ int main() {
 
     SDL_RenderSetLogicalSize(renderer, 320, 240);
 
+    Controller controller;
+    controller.connect();
+
     bool running = true;
     bool dirty = true;
     int selected = 0;
@@ -73,69 +77,87 @@ int main() {
     while (running) {
         SDL_Event event;
 
+
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
-                running = false;
-            }
-
-            if (event.type == SDL_KEYDOWN) {
-                switch (event.key.keysym.sym) {
-                    case SDLK_UP:
-                        if (screens.isMain()) {
-selected = moveSelection(
-                            selected, Direction::UP);
-                        }
-                        break;
-
-                    case SDLK_DOWN:
-                        if (screens.isMain()) {
-selected = moveSelection(
-                            selected, Direction::DOWN);
-                        }
-                        break;
-
-                    case SDLK_LEFT:
-                        if (screens.isMain()) {
-selected = moveSelection(
-                            selected, Direction::LEFT);
-                        }
-                        break;
-
-                    case SDLK_RIGHT:
-                        if (screens.isMain()) {
-selected = moveSelection(
-                            selected, Direction::RIGHT);
-                        }
-                        break;
-
-                    case SDLK_RETURN:
-                        if (screens.isMain()) {
-                            screens.select(selected);
-                            stats = readSystemStats();
-            stats.cpuUsage = cpu.sample();
-                            lastUpdate = SDL_GetTicks();
-                        }
-                        std::cout << "Selected: "
-                                  << labels[selected]
-                                  << std::endl;
-                        break;
-
-                    case SDLK_ESCAPE:
-                    case SDLK_BACKSPACE:
-                        if (!screens.isMain()) {
-                            screens.back();
-                        } else {
-                            running = false;
-                        }
-                        break;
-                }
-
-                dirty = true;
-            }
+            Action action = controller.process(event);
 
             if (event.type == SDL_WINDOWEVENT) {
                 dirty = true;
             }
+
+            if (action == Action::NONE) continue;
+
+            switch (action) {
+                case Action::UP:
+                    if (screens.isMain())
+                        selected = moveSelection(selected, Direction::UP);
+                    break;
+
+                case Action::DOWN:
+                    if (screens.isMain())
+                        selected = moveSelection(selected, Direction::DOWN);
+                    break;
+
+                case Action::LEFT:
+                    if (screens.isMain())
+                        selected = moveSelection(selected, Direction::LEFT);
+                    break;
+
+                case Action::RIGHT:
+                    if (screens.isMain())
+                        selected = moveSelection(selected, Direction::RIGHT);
+                    break;
+
+                case Action::SELECT:
+                    if (screens.isMain()) {
+                        screens.select(selected);
+
+                        std::cout << "Selected: "
+                                  << labels[selected]
+                                  << std::endl;
+
+                        if (screens.getCurrent() == Screen::SYSTEM) {
+                            cpu = CpuMonitor{};
+                            stats = readSystemStats();
+                            stats.cpuUsage = cpu.sample();
+                            lastUpdate = SDL_GetTicks();
+                        }
+                    }
+                    break;
+
+                case Action::BACK:
+                    if (!screens.isMain())
+                        screens.back();
+                    break;
+
+                case Action::FULLSCREEN: {
+                    Uint32 flags = SDL_GetWindowFlags(window);
+
+                    bool fullscreen =
+                        flags & SDL_WINDOW_FULLSCREEN;
+
+                    if (SDL_SetWindowFullscreen(
+                            window,
+                            fullscreen ? 0 :
+                            SDL_WINDOW_FULLSCREEN_DESKTOP
+                        ) != 0) {
+                        std::cerr << SDL_GetError() << std::endl;
+                    }
+                    break;
+                }
+
+                case Action::QUIT:
+                    if (event.type == SDL_QUIT || screens.isMain())
+                        running = false;
+                    else
+                        screens.back();
+                    break;
+
+                default:
+                    break;
+            }
+
+            dirty = true;
         }
 
         if (screens.getCurrent() == Screen::SYSTEM &&
@@ -177,6 +199,8 @@ selected = moveSelection(
 
         SDL_Delay(16);
     }
+
+    controller.disconnect();
 
     TTF_CloseFont(font);
     TTF_CloseFont(smallFont);

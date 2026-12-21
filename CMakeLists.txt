@@ -97,3 +97,23 @@ target_link_libraries(cpu_test PRIVATE
 )
 
 add_test(NAME CpuTest COMMAND cpu_test)
+
+add_library(kernelboy_controller src/controller.cpp)
+
+target_include_directories(kernelboy_controller PUBLIC include)
+
+target_link_libraries(kernelboy_controller PUBLIC
+    PkgConfig::SDL2
+)
+
+target_link_libraries(kernelboy PRIVATE
+    kernelboy_controller
+)
+
+add_executable(controller_test tests/controller_test.cpp)
+
+target_link_libraries(controller_test PRIVATE
+    kernelboy_controller
+)
+
+add_test(NAME ControllerTest COMMAND controller_test)
