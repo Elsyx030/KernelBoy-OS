@@ -19,3 +19,12 @@ void drawSubmenu(
     const char* title,
     const char* message
 );
+
+#include "library.hpp"
+
+void drawLibrary(
+    SDL_Renderer* renderer,
+    TTF_Font* font,
+    TTF_Font* smallFont,
+    const GameLibrary& library
+);

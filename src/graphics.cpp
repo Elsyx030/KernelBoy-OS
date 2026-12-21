@@ -74,7 +74,7 @@ void drawMenu(
                  "KERNELBOY OS", 12, 8, BRIGHT);
 
         drawText(renderer, smallFont,
-                 "v0.0.4", 266, 12, BRIGHT);
+                 "v0.0.5", 266, 12, BRIGHT);
 
         setColor(renderer, LIGHT);
         SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
@@ -180,7 +180,7 @@ void drawSubmenu(
     SDL_RenderClear(renderer);
 
     drawText(renderer, font, title, 12, 8, BRIGHT);
-    drawText(renderer, smallFont, "v0.0.4", 266, 12, BRIGHT);
+    drawText(renderer, smallFont, "v0.0.5", 266, 12, BRIGHT);
 
     setColor(renderer, LIGHT);
     SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
@@ -200,4 +200,105 @@ void drawSubmenu(
 
     drawText(renderer, smallFont,
              "B: BACK", 12, 220, BRIGHT);
+}
+
+void drawLibrary(
+    SDL_Renderer* renderer,
+    TTF_Font* font,
+    TTF_Font* smallFont,
+    const GameLibrary& library
+) {
+    setColor(renderer, DARK);
+    SDL_RenderClear(renderer);
+
+    drawText(renderer, font,
+             "GAME LIBRARY", 12, 8, BRIGHT);
+
+    const auto& games = library.entries();
+    const auto selected = library.selection();
+
+    std::string counter =
+        std::to_string(games.empty() ? 0 : selected + 1)
+        + "/" + std::to_string(games.size());
+
+    drawText(renderer, smallFont,
+             counter.c_str(), 250, 12, BRIGHT);
+
+    setColor(renderer, LIGHT);
+    SDL_RenderDrawLine(renderer, 12, 30, 308, 30);
+
+    if (games.empty()) {
+        drawText(renderer, font,
+                 "No ROMs found",
+                 160, 115, BRIGHT, true);
+    }
+
+    constexpr std::size_t visible = 5;
+
+    std::size_t start = selected >= visible
+        ? selected - visible + 1
+        : 0;
+
+    for (std::size_t i = 0;
+         i < visible && start + i < games.size();
+         ++i) {
+
+        std::size_t index = start + i;
+        const auto& game = games[index];
+
+        int y = 39 + static_cast<int>(i) * 33;
+
+        bool active = index == selected;
+
+        SDL_Rect row = {12, y, 296, 29};
+
+        setColor(renderer, active ? BRIGHT : MEDIUM);
+        SDL_RenderFillRect(renderer, &row);
+
+        setColor(renderer, LIGHT);
+        SDL_RenderDrawRect(renderer, &row);
+
+        SDL_Color foreground = active ? DARK : BRIGHT;
+
+        if (active) {
+            drawText(renderer, font,
+                     ">", 18, y + 6, foreground);
+        }
+
+        SDL_Rect clip = {34, y, 218, 29};
+        SDL_RenderSetClipRect(renderer, &clip);
+
+        drawText(renderer, font,
+                 game.title.c_str(),
+                 34, y + 6, foreground);
+
+        SDL_RenderSetClipRect(renderer, nullptr);
+
+        std::string platform = "?";
+
+        if (game.platform == "Game Boy")
+            platform = "GB";
+        else if (game.platform == "Game Boy Color")
+            platform = "GBC";
+        else if (game.platform == "Game Boy Advance")
+            platform = "GBA";
+        else if (game.platform == "Nintendo Entertainment System")
+            platform = "NES";
+        else if (game.platform == "Super Nintendo" ||
+                 game.platform == "Super Nintendo SFC")
+            platform = "SNES";
+
+        drawText(renderer, smallFont,
+                 platform.c_str(),
+                 271, y + 9, foreground);
+    }
+
+    setColor(renderer, LIGHT);
+    SDL_RenderDrawLine(renderer, 12, 211, 308, 211);
+
+    drawText(renderer, smallFont,
+             "A: SELECT", 12, 220, BRIGHT);
+
+    drawText(renderer, smallFont,
+             "B: BACK", 260, 220, BRIGHT);
 }

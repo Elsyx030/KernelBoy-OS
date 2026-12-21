@@ -5,6 +5,8 @@
 #include "telemetry.hpp"
 #include "cpu.hpp"
 #include "controller.hpp"
+#include "library.hpp"
+#include <cstdlib>
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -63,6 +65,14 @@ int main() {
     bool dirty = true;
     int selected = 0;
     ScreenManager screens;
+    GameLibrary library;
+    bool libraryLoaded = false;
+
+    const char* databasePath =
+        std::getenv("KERNELBOY_DB");
+
+    if (!databasePath)
+        databasePath = "data/kernelboy.db";
     SystemStats stats;
     CpuMonitor cpu;
     Uint32 lastUpdate = 0;
@@ -71,7 +81,7 @@ int main() {
         "PLAY", "LIBRARY", "SETTINGS", "SYSTEM"
     };
 
-    std::cout << "KernelBoy OS v0.0.4 started"
+    std::cout << "KernelBoy OS v0.0.5 started"
               << std::endl;
 
     while (running) {
@@ -89,11 +99,19 @@ int main() {
 
             switch (action) {
                 case Action::UP:
+                    if (screens.getCurrent() == Screen::LIBRARY) {
+                        library.up();
+                        break;
+                    }
                     if (screens.isMain())
                         selected = moveSelection(selected, Direction::UP);
                     break;
 
                 case Action::DOWN:
+                    if (screens.getCurrent() == Screen::LIBRARY) {
+                        library.down();
+                        break;
+                    }
                     if (screens.isMain())
                         selected = moveSelection(selected, Direction::DOWN);
                     break;
@@ -109,8 +127,28 @@ int main() {
                     break;
 
                 case Action::SELECT:
+                    if (screens.getCurrent() == Screen::LIBRARY) {
+                        const Game* game = library.current();
+
+                        if (libraryLoaded && game) {
+                            std::cout << "Selected game: "
+                                      << game->title
+                                      << " | " << game->filepath
+                                      << std::endl;
+                        }
+
+                        break;
+                    }
                     if (screens.isMain()) {
                         screens.select(selected);
+
+                        if (screens.getCurrent() == Screen::LIBRARY) {
+                            libraryLoaded = library.load(databasePath);
+
+                            std::cout << "Library entries: "
+                                      << library.entries().size()
+                                      << std::endl;
+                        }
 
                         std::cout << "Selected: "
                                   << labels[selected]
@@ -184,8 +222,12 @@ int main() {
                     break;
 
                 case Screen::LIBRARY:
-                    drawSubmenu(renderer, font, smallFont,
-                                "GAME LIBRARY", "No ROMs found");
+                    if (libraryLoaded) {
+                        drawLibrary(renderer, font, smallFont, library);
+                    } else {
+                        drawSubmenu(renderer, font, smallFont,
+                                    "GAME LIBRARY", "Database error");
+                    }
                     break;
 
                 case Screen::SETTINGS:

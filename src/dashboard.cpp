@@ -111,7 +111,7 @@ void drawDashboard(
     SDL_RenderClear(renderer);
 
     text(renderer, font, "SYSTEM MONITOR", 12, 8);
-    text(renderer, smallFont, "v0.0.4", 266, 12);
+    text(renderer, smallFont, "v0.0.5", 266, 12);
 
     color(renderer, LIGHT);
     SDL_RenderDrawLine(renderer, 12, 30, 308, 30);

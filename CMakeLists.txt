@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(KernelBoy VERSION 0.0.4 LANGUAGES CXX)
+project(KernelBoy VERSION 0.0.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -117,3 +117,30 @@ target_link_libraries(controller_test PRIVATE
 )
 
 add_test(NAME ControllerTest COMMAND controller_test)
+
+find_package(SQLite3 REQUIRED)
+
+add_library(kernelboy_scanner src/scanner.cpp)
+
+target_include_directories(kernelboy_scanner PUBLIC include)
+
+target_link_libraries(kernelboy_scanner PUBLIC SQLite::SQLite3)
+
+add_executable(scanner src/scanner_main.cpp)
+
+target_link_libraries(scanner PRIVATE kernelboy_scanner)
+
+add_library(kernelboy_library src/library.cpp)
+
+target_include_directories(kernelboy_library PUBLIC include)
+
+target_link_libraries(kernelboy_library PUBLIC SQLite::SQLite3)
+
+target_link_libraries(kernelboy PRIVATE kernelboy_library)
+
+add_executable(library_test tests/library_test.cpp)
+
+target_link_libraries(library_test PRIVATE kernelboy_library)
+
+add_test(NAME LibraryTest COMMAND library_test)
+target_link_libraries(kernelboy_graphics PUBLIC kernelboy_library)
